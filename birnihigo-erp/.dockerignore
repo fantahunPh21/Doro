@@ -1,0 +1,7 @@
+/vendor
+/node_modules
+/.git
+.env
+storage/*.key
+database/database.sqlite
+tests
