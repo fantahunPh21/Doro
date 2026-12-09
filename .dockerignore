@@ -1,0 +1,8 @@
+birnihigo-erp/vendor
+birnihigo-erp/node_modules
+birnihigo-erp/.git
+birnihigo-erp/.env
+birnihigo-erp/storage/*.key
+birnihigo-erp/database/database.sqlite
+birnihigo-erp/tests
+.git
