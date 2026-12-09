@@ -22,6 +22,10 @@ class PoultryVaccinationScheduleTemplateResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Vaccination';
 
+    protected static ?string $navigationLabel = 'Vaccination Schedule Template';
+
+    protected static ?int $navigationSort = 1;
+
     protected static function allowedRoles(): array
     {
         return ['System Manager', 'Poultry Manager'];

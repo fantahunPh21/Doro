@@ -22,6 +22,10 @@ class PoultryVaccinationRecordResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Vaccination';
 
+    protected static ?string $navigationLabel = 'Vaccination Records';
+
+    protected static ?int $navigationSort = 3;
+
     protected static function allowedRoles(): array
     {
         return ['System Manager', 'Poultry Manager', 'Vaccination In-charge'];

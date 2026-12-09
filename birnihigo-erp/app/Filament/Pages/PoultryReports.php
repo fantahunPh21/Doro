@@ -17,6 +17,7 @@ use App\Reports\NetEggStockReport;
 use App\Reports\OrganicFertilizerSummaryReport;
 use App\Reports\ProcessingColdChainReport;
 use App\Reports\ReportInterface;
+use App\Reports\VaccinationReport;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -54,6 +55,7 @@ class PoultryReports extends Page
         ChickStockReport::class,
         FeedProductionSummaryReport::class,
         CompareFormulaReport::class,
+        VaccinationReport::class,
         ProcessingColdChainReport::class,
         OrganicFertilizerSummaryReport::class,
         BinBalanceReport::class,
