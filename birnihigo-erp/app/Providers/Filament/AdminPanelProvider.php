@@ -97,7 +97,26 @@ class AdminPanelProvider extends PanelProvider
             ->maxContentWidth(Width::Full)
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
-                fn () => '<style>html { font-size: 13.5px; } .fi-wi-stats-overview-stat-value { font-size: 1.35rem !important; }</style>',
+                fn () => '<style>
+                    html { font-size: 13.5px; }
+                    .fi-wi-stats-overview-stat-value { font-size: 1.35rem !important; }
+                    html.dark body,
+                    html.dark .fi-body,
+                    html.dark .fi-main-ctn { background-color: #1C1309 !important; }
+                    html.dark .fi-sidebar,
+                    html.dark .fi-sidebar-header-ctn,
+                    html.dark .fi-sidebar-header,
+                    html.dark .fi-topbar-ctn,
+                    html.dark .fi-topbar,
+                    html.dark .fi-section,
+                    html.dark .fi-wi-stats-overview-stat,
+                    html.dark .fi-ta-ctn,
+                    html.dark .fi-wi-chart,
+                    html.dark .fi-modal-window,
+                    html.dark .fi-dropdown-panel { background-color: #251a0d !important; border-color: rgba(217, 119, 6, 0.16) !important; }
+                    html.dark .fi-ta-header-cell,
+                    html.dark .fi-ta-row:hover { background-color: #2e2011 !important; }
+                </style>',
             )
             ->colors([
                 'primary' => Color::Emerald,

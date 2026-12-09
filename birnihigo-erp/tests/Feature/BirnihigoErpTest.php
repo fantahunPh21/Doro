@@ -350,4 +350,72 @@ class BirnihigoErpTest extends TestCase
         $user->givePermissionTo('access:poultry_processing_batch');
         $this->assertTrue(\App\Filament\Resources\PoultryProcessingBatches\PoultryProcessingBatchResource::canViewAny());
     }
+
+    public function test_smoke_all_filament_routes_and_all_reports(): void
+    {
+        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+        $admin = User::where('email', 'admin@birnihigofarms.com')->firstOrFail();
+        $this->actingAs($admin);
+
+        // Dashboard, Profile, and Reports page
+        $this->get('/admin')->assertOk();
+        $this->get('/admin/profile')->assertOk();
+        $this->get('/admin/poultry-reports')->assertOk();
+
+        // All 33 Filament Resources (index + create)
+        $slugs = [
+            'poultry-batches', 'poultry-daily-logs', 'poultry-sheds', 'poultry-breeds', 'poultry-benchmarks',
+            'poultry-vaccination-schedule-templates', 'poultry-vaccination-dues', 'poultry-vaccination-records',
+            'poultry-feed-formulas', 'poultry-feed-productions',
+            'poultry-hatcheries', 'poultry-hatches', 'poultry-chick-transfers',
+            'poultry-farmers', 'poultry-growing-charge-schemes',
+            'poultry-processing-batches', 'poultry-cold-chain-checkpoints', 'poultry-organic-fertilizers',
+            'poultry-egg-sales', 'customers',
+            'items', 'item-groups', 'warehouses', 'bins', 'stock-entries', 'boms', 'work-orders', 'uoms', 'uom-conversion-factors',
+            'companies', 'poultry-settings', 'users', 'roles',
+        ];
+        foreach ($slugs as $slug) {
+            $this->get("/admin/{$slug}")->assertOk();
+            $this->get("/admin/{$slug}/create")->assertOk();
+        }
+
+        // All 14 Report classes
+        $reportClasses = [
+            \App\Reports\BatchAnalysisReport::class,
+            \App\Reports\MortalityReport::class,
+            \App\Reports\FeedConsumptionReport::class,
+            \App\Reports\BodyweightReport::class,
+            \App\Reports\EggProductionReport::class,
+            \App\Reports\NetEggStockReport::class,
+            \App\Reports\GrowingChargesReport::class,
+            \App\Reports\ChickStockReport::class,
+            \App\Reports\FeedProductionSummaryReport::class,
+            \App\Reports\CompareFormulaReport::class,
+            \App\Reports\VaccinationReport::class,
+            \App\Reports\ProcessingColdChainReport::class,
+            \App\Reports\OrganicFertilizerSummaryReport::class,
+            \App\Reports\BinBalanceReport::class,
+        ];
+        foreach ($reportClasses as $reportClass) {
+            $result = app($reportClass)->run();
+            $this->assertNotEmpty($result['columns'], "{$reportClass} should return columns");
+            $this->assertIsArray($result['rows'], "{$reportClass} should return rows array");
+        }
+
+        // Verify Excel (.xlsx) and PDF exports on PoultryReports
+        $page = new \App\Filament\Pages\PoultryReports();
+        $page->selectedReport = 'batch_analysis';
+
+        $xlsxResponse = $page->downloadExcel();
+        $this->assertSame(200, $xlsxResponse->getStatusCode());
+        $this->assertFileExists($xlsxResponse->getFile()->getPathname());
+        @unlink($xlsxResponse->getFile()->getPathname());
+
+        $pdfResponse = $page->downloadPdf();
+        $this->assertSame(200, $pdfResponse->getStatusCode());
+        ob_start();
+        $pdfResponse->sendContent();
+        $pdfContent = ob_get_clean();
+        $this->assertStringStartsWith('%PDF-', $pdfContent);
+    }
 }

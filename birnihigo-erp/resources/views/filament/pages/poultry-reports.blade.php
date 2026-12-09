@@ -56,9 +56,15 @@
                     </x-filament::input.wrapper>
                 </div>
 
-                <div>
-                    <x-filament::button wire:click="downloadCsv" icon="heroicon-o-arrow-down-tray" color="primary">
-                        Export CSV
+                <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                    <x-filament::button wire:click="downloadExcel" icon="heroicon-o-table-cells" color="success">
+                        Excel
+                    </x-filament::button>
+                    <x-filament::button wire:click="downloadPdf" icon="heroicon-o-document-arrow-down" color="danger">
+                        PDF
+                    </x-filament::button>
+                    <x-filament::button wire:click="downloadCsv" icon="heroicon-o-arrow-down-tray" color="gray">
+                        CSV
                     </x-filament::button>
                 </div>
             </div>

@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Models\PoultryBatch;
+use App\Models\PoultrySettings;
 use App\Reports\BatchAnalysisReport;
 use App\Reports\BinBalanceReport;
 use App\Reports\BodyweightReport;
@@ -19,8 +20,11 @@ use App\Reports\ProcessingColdChainReport;
 use App\Reports\ReportInterface;
 use App\Reports\VaccinationReport;
 use BackedEnum;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Writer\XLSX\Writer;
 use UnitEnum;
 
 class PoultryReports extends Page
@@ -81,6 +85,48 @@ class PoultryReports extends Page
             }
             fclose($handle);
         }, $filename, ['Content-Type' => 'text/csv']);
+    }
+
+    public function downloadExcel()
+    {
+        $report = $this->reportData;
+        $filename = $this->selectedReport . '-' . now()->format('Y-m-d') . '.xlsx';
+        $tempPath = tempnam(sys_get_temp_dir(), 'birnihigo_xlsx_') . '.xlsx';
+
+        $writer = new Writer();
+        $writer->openToFile($tempPath);
+        $writer->addRow(Row::fromValues($report['columns']));
+        foreach ($report['rows'] as $row) {
+            $writer->addRow(Row::fromValues(array_map(fn ($v) => is_bool($v) ? ($v ? 'Yes' : 'No') : (string) ($v ?? ''), $row)));
+        }
+        $writer->close();
+
+        return response()->download($tempPath, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
+    }
+
+    public function downloadPdf()
+    {
+        $report = $this->reportData;
+        $title = $this->getReportOptions()[$this->selectedReport] ?? 'Birnihigo Report';
+        $companyName = PoultrySettings::query()->with('company')->first()?->company?->company_name
+            ?? 'Birnihigo Integrated Farms PLC';
+        $filename = $this->selectedReport . '-' . now()->format('Y-m-d') . '.pdf';
+
+        $pdf = Pdf::loadView('reports.pdf', [
+            'title' => $title,
+            'companyName' => $companyName,
+            'generatedAt' => now()->format('Y-m-d H:i'),
+            'columns' => $report['columns'],
+            'rows' => $report['rows'],
+        ])->setPaper('a4', 'landscape');
+
+        return response()->streamDownload(
+            fn () => print ($pdf->output()),
+            $filename,
+            ['Content-Type' => 'application/pdf']
+        );
     }
 
     public function getReportOptions(): array
