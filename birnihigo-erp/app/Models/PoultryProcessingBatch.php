@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domains\ErpCore\Services\NotificationService;
 use App\Services\NamingSeries;
 use App\Services\StockService;
 use Illuminate\Database\Eloquent\Model;
@@ -129,6 +130,13 @@ class PoultryProcessingBatch extends Model
 
             $this->docstatus = 1;
             $this->saveQuietly();
+
+            NotificationService::notifyRoles(
+                ['System Manager', 'Poultry Manager'],
+                "Processing Batch {$this->name} Submitted",
+                "{$this->birds_processed} birds processed ({$this->total_output_kg} Kg dressed, {$this->dressing_yield_pct}% yield).",
+                'success'
+            );
 
             return $this->fresh('outputs');
         });

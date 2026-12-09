@@ -285,6 +285,9 @@ class BirnihigoErpTest extends TestCase
         ]);
         $this->assertSame('Alert', $cpAlert->haccp_status);
 
+        $admin = User::where('email', 'admin@birnihigofarms.com')->firstOrFail();
+        $this->assertGreaterThanOrEqual(2, $admin->notifications()->count());
+
         // Organic Fertilizer
         $fert = PoultryOrganicFertilizer::create([
             'batch_id' => $batch->id,
@@ -313,5 +316,38 @@ class BirnihigoErpTest extends TestCase
         $this->actingAs($admin)
             ->get('/admin/poultry-reports')
             ->assertOk();
+
+        $this->actingAs($admin)
+            ->get('/admin/users')
+            ->assertOk();
+
+        $this->actingAs($admin)
+            ->get('/admin/roles')
+            ->assertOk();
+    }
+
+    public function test_dynamic_roles_and_user_module_permissions(): void
+    {
+        $this->seed(BirnihigoSeeder::class);
+
+        $role = \Spatie\Permission\Models\Role::create(['name' => 'Cold Chain Officer', 'guard_name' => 'web']);
+        $role->givePermissionTo(['access:poultry_cold_chain_checkpoint', 'access:poultry_reports']);
+
+        $user = User::create([
+            'name' => 'Awash Cold Officer',
+            'email' => 'cold@birnihigofarms.com',
+            'password' => bcrypt('secret123'),
+        ]);
+        $user->assignRole($role);
+
+        $this->actingAs($user);
+        $this->assertTrue(\App\Filament\Resources\PoultryColdChainCheckpoints\PoultryColdChainCheckpointResource::canViewAny());
+        $this->assertTrue(\App\Filament\Pages\PoultryReports::canAccess());
+        $this->assertFalse(\App\Filament\Resources\PoultryBatches\PoultryBatchResource::canViewAny());
+        $this->assertFalse(\App\Filament\Resources\Users\UserResource::canViewAny());
+
+        // Direct permission granted to user
+        $user->givePermissionTo('access:poultry_processing_batch');
+        $this->assertTrue(\App\Filament\Resources\PoultryProcessingBatches\PoultryProcessingBatchResource::canViewAny());
     }
 }

@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Domains\ErpCore\Services\ModulePermissionRegistry;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Item;
@@ -24,8 +25,22 @@ class BirnihigoSeeder extends Seeder
 {
     public function run(): void
     {
-        foreach (['System Manager', 'Poultry Manager', 'Poultry Attendant', 'Vaccination In-charge', 'Feed Mill Operator'] as $roleName) {
-            Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web']);
+        ModulePermissionRegistry::syncPermissions();
+
+        $allPermissions = array_keys(ModulePermissionRegistry::modules());
+        $roleMap = [
+            'System Manager' => $allPermissions,
+            'Poultry Manager' => array_values(array_diff($allPermissions, ['access:user', 'access:role'])),
+            'Poultry Attendant' => ['access:poultry_batch', 'access:poultry_daily_log', 'access:poultry_shed', 'access:poultry_breed'],
+            'Vaccination In-charge' => ['access:poultry_batch', 'access:poultry_vaccination_due', 'access:poultry_vaccination_record'],
+            'Feed Mill Operator' => ['access:poultry_feed_formula', 'access:poultry_feed_production', 'access:item', 'access:bom', 'access:work_order'],
+        ];
+
+        foreach ($roleMap as $roleName => $perms) {
+            $role = Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web']);
+            if ($role->permissions()->count() === 0) {
+                $role->syncPermissions($perms);
+            }
         }
 
         $admin = User::firstOrCreate(

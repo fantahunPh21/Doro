@@ -2,10 +2,12 @@
 
 namespace App\Services;
 
+use App\Domains\ErpCore\Services\NotificationService;
 use App\Models\Bin;
 use App\Models\Item;
 use App\Models\StockEntry;
 use App\Models\StockLedgerEntry;
+use App\Models\Warehouse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -49,6 +51,10 @@ class StockService
                         'valuation_rate' => $newQty > 0 ? $rate : 0,
                         'stock_value' => $newValue,
                     ]);
+
+                    if ($newQty <= 100 && $row->item && ($wh = Warehouse::find($row->s_warehouse_id))) {
+                        NotificationService::notifyLowStock($row->item, $wh, $newQty);
+                    }
 
                     StockLedgerEntry::create([
                         'item_id' => $row->item_id,

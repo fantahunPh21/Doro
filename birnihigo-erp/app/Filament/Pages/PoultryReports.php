@@ -43,6 +43,13 @@ class PoultryReports extends Page
 
     public ?string $toDate = null;
 
+    public static function canAccess(): bool
+    {
+        $user = auth()->user();
+
+        return $user ? ($user->hasRole('System Manager') || $user->can('access:poultry_reports')) : false;
+    }
+
     /** @var array<int, class-string<ReportInterface>> */
     protected static array $reports = [
         BatchAnalysisReport::class,

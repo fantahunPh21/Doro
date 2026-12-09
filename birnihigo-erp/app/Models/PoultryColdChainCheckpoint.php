@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domains\ErpCore\Services\NotificationService;
 use App\Services\NamingSeries;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -36,6 +37,10 @@ class PoultryColdChainCheckpoint extends Model
                     ? 'Compliant'
                     : 'Alert';
             }
+        });
+
+        static::saved(function (PoultryColdChainCheckpoint $cp): void {
+            NotificationService::notifyColdChainAlert($cp);
         });
     }
 

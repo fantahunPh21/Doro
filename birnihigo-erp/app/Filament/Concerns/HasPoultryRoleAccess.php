@@ -2,18 +2,27 @@
 
 namespace App\Filament\Concerns;
 
+use App\Domains\ErpCore\Services\ModulePermissionRegistry;
+
 trait HasPoultryRoleAccess
 {
-    protected static function allowedRoles(): array
+    public static function permissionName(): string
     {
-        return ['System Manager', 'Poultry Manager'];
+        return ModulePermissionRegistry::permissionForModel(static::getModel());
     }
 
     public static function canViewAny(): bool
     {
         $user = auth()->user();
+        if (! $user) {
+            return false;
+        }
 
-        return $user ? $user->hasAnyRole(static::allowedRoles()) : false;
+        if ($user->hasRole('System Manager')) {
+            return true;
+        }
+
+        return $user->can(static::permissionName());
     }
 
     public static function canCreate(): bool
@@ -28,8 +37,6 @@ trait HasPoultryRoleAccess
 
     public static function canDelete($record): bool
     {
-        $user = auth()->user();
-
-        return $user ? $user->hasAnyRole(['System Manager', 'Poultry Manager']) : false;
+        return static::canViewAny();
     }
 }
