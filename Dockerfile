@@ -21,6 +21,7 @@ RUN composer install --no-dev --optimize-autoloader --no-interaction \
                 /var/www/html/bootstrap/cache \
     && sed -i 's/\r$//' /var/www/html/docker/start.sh \
     && chmod +x /var/www/html/docker/start.sh \
+    && php artisan filament:assets \
     && chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
 
 RUN printf "Listen 0.0.0.0:8080\n" > /etc/apache2/ports.conf \
