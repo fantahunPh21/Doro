@@ -2,10 +2,10 @@
 
 namespace App\Models;
 
+use App\Domains\Vaccination\Services\VaccinationScheduleService;
 use App\Services\NamingSeries;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\DB;
 
 class PoultryVaccinationRecord extends Model
 {
@@ -37,29 +37,11 @@ class PoultryVaccinationRecord extends Model
 
     public function submit(): self
     {
-        return DB::transaction(function (): self {
-            $this->docstatus = 1;
-            $this->save();
-
-            if ($this->vaccination_due_id) {
-                PoultryVaccinationDue::whereKey($this->vaccination_due_id)->update(['status' => 'Completed']);
-            }
-
-            return $this->fresh();
-        });
+        return VaccinationScheduleService::submitRecord($this);
     }
 
     public function cancel(): self
     {
-        return DB::transaction(function (): self {
-            $this->docstatus = 2;
-            $this->save();
-
-            if ($this->vaccination_due_id) {
-                PoultryVaccinationDue::whereKey($this->vaccination_due_id)->update(['status' => 'Pending']);
-            }
-
-            return $this->fresh();
-        });
+        return VaccinationScheduleService::cancelRecord($this);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domains\FeedMill\Services\FeedMillService;
 use App\Services\NamingSeries;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -49,10 +50,6 @@ class PoultryFeedProduction extends Model
 
     public function createWorkOrder(?int $sourceWarehouseId = null, ?int $targetWarehouseId = null): WorkOrder
     {
-        $formula = $this->formula()->firstOrFail();
-        $wo = $formula->makeWorkOrder((float) $this->planned_qty_kg, $sourceWarehouseId, $targetWarehouseId);
-        $this->update(['work_order_id' => $wo->id]);
-
-        return $wo;
+        return FeedMillService::createWorkOrderForProduction($this, $sourceWarehouseId, $targetWarehouseId);
     }
 }

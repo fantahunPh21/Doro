@@ -2,10 +2,10 @@
 
 namespace App\Models;
 
+use App\Domains\ContractHatchery\Services\ContractHatcheryService;
 use App\Services\NamingSeries;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Validation\ValidationException;
 
 class PoultryChickTransfer extends Model
 {
@@ -42,19 +42,7 @@ class PoultryChickTransfer extends Model
 
     public function validateAvailableChicks(): void
     {
-        $actualChicks = (int) (PoultryHatch::whereKey($this->hatch_id)->value('actual_chicks') ?? 0);
-        $transferredElsewhere = (int) self::query()
-            ->where('hatch_id', $this->hatch_id)
-            ->where('docstatus', 1)
-            ->when($this->exists, fn ($q) => $q->where('id', '!=', $this->id))
-            ->sum('quantity');
-
-        $available = $actualChicks - $transferredElsewhere;
-        if ($this->quantity > $available) {
-            throw ValidationException::withMessages([
-                'quantity' => "Cannot transfer {$this->quantity} chicks: only {$available} available from Hatch.",
-            ]);
-        }
+        ContractHatcheryService::validateChickTransfer($this);
     }
 
     public function submit(): self
