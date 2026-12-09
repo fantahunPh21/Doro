@@ -59,9 +59,11 @@ class PoultryReports extends Page
             'feed_consumption' => 'Poultry Feed Consumption Report',
             'bodyweight_report' => 'Poultry Bodyweight Report',
             'egg_production' => 'Poultry Egg Production Report',
+            'net_egg_stock' => 'Poultry Net Egg Stock Report',
             'growing_charges' => 'Poultry Growing Charges',
             'chick_stock' => 'Poultry Chick Stock',
             'feed_production' => 'Poultry Feed Production Summary',
+            'compare_formula' => 'Poultry Compare Formula Report',
             'processing_cold_chain' => 'Poultry Processing & Cold Chain Traceability',
             'organic_fertilizer' => 'Poultry Organic Fertilizer Summary',
             'bin_balance' => 'Inventory Bin Balance (ERP)',
@@ -80,9 +82,11 @@ class PoultryReports extends Page
             'feed_consumption' => $this->feedConsumptionReport(),
             'bodyweight_report' => $this->bodyweightReport(),
             'egg_production' => $this->eggProductionReport(),
+            'net_egg_stock' => $this->netEggStockReport(),
             'growing_charges' => $this->growingChargesReport(),
             'chick_stock' => $this->chickStockReport(),
             'feed_production' => $this->feedProductionReport(),
+            'compare_formula' => $this->compareFormulaReport(),
             'processing_cold_chain' => $this->processingColdChainReport(),
             'organic_fertilizer' => $this->organicFertilizerReport(),
             'bin_balance' => $this->binBalanceReport(),
@@ -199,6 +203,62 @@ class PoultryReports extends Page
 
         return [
             'columns' => ['Date', 'Batch', 'Total Eggs', 'HDEP %', 'Damage %'],
+            'rows' => $rows,
+        ];
+    }
+
+    protected function netEggStockReport(): array
+    {
+        $produced = DB::table('poultry_daily_log_egg_entries as e')
+            ->join('poultry_daily_logs as d', 'd.id', '=', 'e.daily_log_id')
+            ->join('poultry_batches as b', 'b.id', '=', 'd.batch_id')
+            ->where('d.docstatus', 1)
+            ->when($this->batchId, fn ($q) => $q->where('d.batch_id', $this->batchId))
+            ->groupBy('d.batch_id', 'b.name', 'e.grade')
+            ->selectRaw('d.batch_id, b.name as batch, e.grade, COALESCE(SUM(e.production_count), 0) as produced')
+            ->get();
+
+        $soldMap = DB::table('poultry_egg_sale_items as i')
+            ->join('poultry_egg_sales as s', 's.id', '=', 'i.egg_sale_id')
+            ->where('s.docstatus', 1)
+            ->groupBy('s.batch_id', 'i.grade')
+            ->selectRaw('s.batch_id, i.grade, COALESCE(SUM(i.quantity), 0) as sold')
+            ->get()
+            ->keyBy(fn ($r) => "{$r->batch_id}|{$r->grade}");
+
+        $rows = $produced->map(function ($r) use ($soldMap) {
+            $sold = (int) ($soldMap->get("{$r->batch_id}|{$r->grade}")->sold ?? 0);
+            $prod = (int) $r->produced;
+
+            return [$r->batch, $r->grade, number_format($prod), number_format($sold), number_format($prod - $sold)];
+        })->all();
+
+        return [
+            'columns' => ['Batch', 'Egg Grade', 'Produced', 'Sold', 'Net Stock'],
+            'rows' => $rows,
+        ];
+    }
+
+    protected function compareFormulaReport(): array
+    {
+        $rows = DB::table('poultry_feed_formula_ingredients as fi')
+            ->join('poultry_feed_formulas as f', 'f.id', '=', 'fi.formula_id')
+            ->join('items as i', 'i.id', '=', 'fi.raw_material_id')
+            ->orderBy('f.feed_name')
+            ->orderByDesc('fi.quantity_kg')
+            ->select('f.feed_name', 'f.batch_size_kg', 'i.item_code', 'i.item_name', 'fi.category', 'fi.quantity_kg', 'fi.percentage')
+            ->get()
+            ->map(fn ($r) => [
+                $r->feed_name,
+                number_format((float) $r->batch_size_kg, 1),
+                $r->item_code . ' - ' . $r->item_name,
+                $r->category,
+                number_format((float) $r->quantity_kg, 2),
+                number_format((float) $r->percentage, 2) . '%',
+            ])->all();
+
+        return [
+            'columns' => ['Formula', 'Batch Size (Kg)', 'Ingredient', 'Category', 'Qty (Kg)', 'Inclusion %'],
             'rows' => $rows,
         ];
     }
