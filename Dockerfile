@@ -13,14 +13,20 @@ WORKDIR /var/www/html
 COPY birnihigo-erp /var/www/html
 
 RUN composer install --no-dev --optimize-autoloader --no-interaction \
-    && sed -ri -e 's!/var/www/html!/var/www/html/public!g' /etc/apache2/sites-available/*.conf \
-    && sed -ri -e 's!/var/www/!/var/www/html/public!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf \
+    && mkdir -p /var/www/html/storage/framework/sessions \
+                /var/www/html/storage/framework/views \
+                /var/www/html/storage/framework/cache \
+                /var/www/html/storage/logs \
+                /var/www/html/storage/app/public/company-logos \
+                /var/www/html/bootstrap/cache \
     && sed -i 's/\r$//' /var/www/html/docker/start.sh \
     && chmod +x /var/www/html/docker/start.sh \
-    && chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache \
+    && chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
+
+RUN printf "Listen 0.0.0.0:8080\n" > /etc/apache2/ports.conf \
+    && printf "<VirtualHost *:8080>\n\tDocumentRoot /var/www/html/public\n\t<Directory /var/www/html/public>\n\t\tAllowOverride All\n\t\tRequire all granted\n\t</Directory>\n\tErrorLog \${APACHE_LOG_DIR}/error.log\n\tCustomLog \${APACHE_LOG_DIR}/access.log combined\n</VirtualHost>\n" > /etc/apache2/sites-available/000-default.conf \
     && echo "ServerName localhost" >> /etc/apache2/apache2.conf \
-    && sed -i 's/Listen 80/Listen 0.0.0.0:8080/' /etc/apache2/ports.conf \
-    && sed -i 's/:80/:8080/' /etc/apache2/sites-available/000-default.conf
+    && apache2ctl -t
 
 EXPOSE 8080
 

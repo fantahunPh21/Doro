@@ -1,6 +1,15 @@
 #!/usr/bin/env bash
 
-mkdir -p /var/www/html/storage/app/public/company-logos
+mkdir -p /var/www/html/storage/framework/sessions \
+         /var/www/html/storage/framework/views \
+         /var/www/html/storage/framework/cache \
+         /var/www/html/storage/logs \
+         /var/www/html/storage/app/public/company-logos \
+         /var/www/html/bootstrap/cache
+
+chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
+
+php artisan filament:assets || true
 php artisan storage:link --force || true
 
 echo "Running migrations..."
