@@ -1,7 +1,14 @@
 @php
-    $company = \App\Models\PoultrySettings::query()->with('company')->first()?->company;
-    $logoUrl = $company?->logo ? \Illuminate\Support\Facades\Storage::disk('public')->url($company->logo) : null;
-    $companyName = $company?->company_name ?? 'Birnihigo Farms';
+    $brand = \Illuminate\Support\Facades\Cache::remember('birnihigo_brand_meta', 300, function () {
+        $company = \App\Models\PoultrySettings::query()->with('company')->first()?->company;
+
+        return [
+            'name' => $company?->company_name ?? 'Birnihigo Farms',
+            'logo' => $company?->logo,
+        ];
+    });
+    $logoUrl = ! empty($brand['logo']) ? \Illuminate\Support\Facades\Storage::disk('public')->url($brand['logo']) : null;
+    $companyName = $brand['name'];
 @endphp
 
 <div style="display: inline-flex; align-items: center; gap: 10px;">

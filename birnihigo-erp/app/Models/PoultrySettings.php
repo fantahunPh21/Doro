@@ -4,10 +4,16 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Cache;
 
 class PoultrySettings extends Model
 {
     protected $guarded = [];
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => Cache::forget('birnihigo_brand_meta'));
+    }
 
     protected $casts = [
         'eggs_per_tray' => 'integer',

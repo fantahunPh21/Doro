@@ -22,6 +22,7 @@ use Filament\Notifications\Notification;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Filament\View\PanelsRenderHook;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -41,7 +42,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->databaseNotifications()
-            ->databaseNotificationsPolling('30s')
+            ->databaseNotificationsPolling('120s')
             ->profile(EditProfile::class, isSimple: false)
             ->userMenuItems([
                 'change_password' => Action::make('change_password')
@@ -83,9 +84,16 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogoHeight('2.25rem')
             ->favicon(function (): string {
                 try {
-                    $logo = PoultrySettings::query()->with('company')->first()?->company?->logo;
-                    if ($logo) {
-                        return Storage::disk('public')->url($logo);
+                    $brand = Cache::remember('birnihigo_brand_meta', 300, function () {
+                        $company = PoultrySettings::query()->with('company')->first()?->company;
+
+                        return [
+                            'name' => $company?->company_name ?? 'Birnihigo Farms',
+                            'logo' => $company?->logo,
+                        ];
+                    });
+                    if (! empty($brand['logo'])) {
+                        return Storage::disk('public')->url($brand['logo']);
                     }
                 } catch (\Throwable) {
                     // Fallback before migrations run
